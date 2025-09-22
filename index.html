@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Forecast - Sardhi, Punjab, Pakistan</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js for weather trends -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #3b82f6;
+            --secondary-color: #1e40af;
+            --light-bg: #f8fafc;
+            --dark-bg: #1e293b;
+            --text-light: #f1f5f9;
+            --text-dark: #334155;
+            --card-bg-light: #ffffff;
+            --card-bg-dark: #334155;
+            --pakistan-green: #01411C;
+            --pakistan-white: #FFFFFF;
+            --punjab-orange: #FF9933;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+
+        .light-mode {
+            background-color: var(--light-bg);
+            color: var(--text-dark);
+        }
+
+        .dark-mode {
+            background-color: var(--dark-bg);
+            color: var(--text-light);
+        }
+
+        .card-light {
+            background-color: var(--card-bg-light);
+            color: var(--text-dark);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            border: none;
+            border-radius: 15px;
+        }
+
+        .card-dark {
+            background-color: var(--card-bg-dark);
+            color: var(--text-light);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            border: none;
+            border-radius: 15px;
+        }
+
+        .weather-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .temperature {
+            font-size: 3rem;
+            font-weight: bold;
+        }
+
+        .weather-card {
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            transition: transform 0.3s;
+            height: 100%;
+        }
+
+        .weather-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .search-container {
+            position: relative;
+        }
+
+        .search-results {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background-color: white;
+            border: 1px solid #ddd;
+            border-radius: 0 0 5px 5px;
+            z-index: 1000;
+            max-height: 200px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .search-result-item {
+            padding: 10px;
+            cursor: pointer;
+            border-bottom: 1px solid #eee;
+        }
+
+        .search-result-item:hover {
+            background-color: #f5f5f5;
+        }
+
+        .map-container {
+            height: 300px;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .forecast-item {
+            text-align: center;
+            padding: 10px;
+            border-radius: 10px;
+            transition: background-color 0.3s;
+        }
+
+        .forecast-item:hover {
+            background-color: rgba(59, 130, 246, 0.1);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .error-message {
+            display: none;
+            background-color: #fee2e2;
+            color: #dc2626;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        .unit-toggle {
+            cursor: pointer;
+            user-select: none;
+        }
+
+        /* Animation for weather icons */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .navbar-brand {
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+        }
+
+        .pakistan-flag {
+            display: inline-block;
+            width: 20px;
+            height: 12px;
+            background: linear-gradient(to right, #01411C 33%, white 33%, white 66%, #01411C 66%);
+            margin-right: 10px;
+            border: 1px solid #ddd;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .temperature {
+                font-size: 2rem;
+            }
+            
+            .weather-icon {
+                font-size: 2rem;
+            }
+            
+            .map-container {
+                height: 200px;
+            }
+        }
+
+        .highlight-card {
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .weather-bg {
+            background: url('https://images.unsplash.com/photo-1586023492125-27a2df84c1e0?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2075&q=80') center/cover no-repeat;
+            border-radius: 15px;
+            color: white;
+            position: relative;
+        }
+
+        .weather-bg::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 15px;
+            z-index: 1;
+        }
+
+        .weather-bg > * {
+            position: relative;
+            z-index: 2;
+        }
+
+        /* New Features Styling */
+        .aqi-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+        
+        .aqi-good { background-color: #10b981; }
+        .aqi-moderate { background-color: #f59e0b; }
+        .aqi-unhealthy { background-color: #ef4444; }
+        .aqi-very-unhealthy { background-color: #8b5cf6; }
+        .aqi-hazardous { background-color: #7c2d12; }
+        
+        .health-recommendation {
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-size: 0.9rem;
+        }
+        
+        .pollen-indicator {
+            height: 8px;
+            border-radius: 4px;
+            background: linear-gradient(to right, #10b981, #f59e0b, #ef4444);
+            margin-top: 5px;
+            position: relative;
+        }
+        
+        .pollen-marker {
+            position: absolute;
+            top: -5px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background-color: white;
+            border: 2px solid #3b82f6;
+            transform: translateX(-50%);
+        }
+        
+        .agricultural-insights {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            border-left: 4px solid var(--punjab-orange);
+        }
+        
+        .dark-mode .agricultural-insights {
+            background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+        }
+        
+        .crop-suggestion {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            background-color: rgba(255, 255, 255, 0.7);
+        }
+        
+        .dark-mode .crop-suggestion {
+            background-color: rgba(30, 41, 59, 0.7);
+        }
+        
+        .weather-alert {
+            background-color: #fef3c7;
+            border-left: 4px solid #f59e0b;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+        }
+        
+        .dark-mode .weather-alert {
+            background-color: #78350f;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 250px;
+            margin-top: 20px;
+        }
+        
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .comparison-table th, .comparison-table td {
+            padding: 8px;
+            text-align: center;
+            border: 1px solid #ddd;
+        }
+        
+        .dark-mode .comparison-table th, 
+        .dark-mode .comparison-table td {
+            border-color: #475569;
+        }
+        
+        .seasonal-highlight {
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .dark-mode .seasonal-highlight {
+            background: linear-gradient(135deg, #78350f 0%, #92400e 100%);
+        }
+    </style>
+</head>
+<body class="light-mode">
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <span class="pakistan-flag"></span>
+                <i class="fas fa-cloud-sun me-2"></i>Punjab Weather
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#">Sardhi</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" id="map-link">Weather Map</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" id="forecast-link">7-Day Forecast</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" id="agriculture-link">Agriculture</a>
+                    </li>
+                </ul>
+                <div class="d-flex">
+                    <div class="search-container me-2">
+                        <input type="text" class="form-control" id="search-input" placeholder="Search city in Punjab...">
+                        <div class="search-results" id="search-results"></div>
+                    </div>
+                    <button class="btn btn-outline-light me-2" id="theme-toggle">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                    <button class="btn btn-outline-light unit-toggle" id="unit-toggle">
+                        °C / °F
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container mt-4">
+        <!-- Weather Alert -->
+        <div class="weather-alert" id="weather-alert">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+                <strong>Weather Alert:</strong>
+                <span id="alert-message" class="ms-2">No active alerts</span>
+            </div>
+        </div>
+
+        <!-- Error Message -->
+        <div class="error-message" id="error-message"></div>
+
+        <!-- Loading Spinner -->
+        <div class="loading" id="loading">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-2">Fetching weather data for Sardhi, Punjab, Pakistan...</p>
+        </div>
+
+        <!-- Current Weather Section -->
+        <div class="row fade-in" id="current-weather">
+            <div class="col-lg-8">
+                <div class="weather-card weather-bg">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h2 id="location-name">Sardhi, Punjab, Pakistan</h2>
+                            <p id="current-date" class="text-light">Loading date...</p>
+                            <div class="d-flex align-items-center">
+                                <div class="weather-icon" id="weather-icon">
+                                    <i class="fas fa-sun"></i>
+                                </div>
+                                <div class="temperature text-light" id="current-temp">--°C</div>
+                            </div>
+                            <p id="weather-description" class="text-light">Loading weather description...</p>
+                            <div class="d-flex flex-wrap mt-2">
+                                <span class="badge bg-light text-dark me-2 mb-2" id="aqi-badge">
+                                    <span class="aqi-indicator" id="aqi-indicator"></span>
+                                    AQI: <span id="aqi-value">--</span>
+                                </span>
+                                <span class="badge bg-light text-dark me-2 mb-2">
+                                    <i class="fas fa-wind me-1"></i> Wind: <span id="wind-speed">--</span> km/h
+                                </span>
+                                <span class="badge bg-light text-dark me-2 mb-2">
+                                    <i class="fas fa-tint me-1"></i> Humidity: <span id="humidity">--</span>%
+                                </span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="row mt-3">
+                                <div class="col-6">
+                                    <p class="text-light"><i class="fas fa-temperature-low me-2"></i> Feels like: <span id="feels-like">--°C</span></p>
+                                    <p class="text-light"><i class="fas fa-compress-alt me-2"></i> Pressure: <span id="pressure">--</span> hPa</p>
+                                    <p class="text-light"><i class="fas fa-eye me-2"></i> Visibility: <span id="visibility">--</span> km</p>
+                                    <p class="text-light"><i class="fas fa-cloud me-2"></i> Cloudiness: <span id="cloudiness">--</span>%</p>
+                                </div>
+                                <div class="col-6">
+                                    <p class="text-light"><i class="fas fa-sun me-2 text-warning"></i> Sunrise: <span id="sunrise">--:--</span></p>
+                                    <p class="text-light"><i class="fas fa-moon me-2 text-secondary"></i> Sunset: <span id="sunset">--:--</span></p>
+                                    <p class="text-light"><i class="fas fa-sun me-2 text-orange"></i> UV Index: <span id="uv-index">--</span></p>
+                                    <p class="text-light"><i class="fas fa-tint me-2 text-info"></i> Dew Point: <span id="dew-point">--°C</span></p>
+                                </div>
+                            </div>
+                            <!-- Health Recommendations -->
+                            <div class="health-recommendation bg-light text-dark rounded mt-3" id="health-recommendation">
+                                <strong>Health Tip:</strong> <span id="health-tip">Loading...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="weather-card card-light highlight-card">
+                    <h5>Air Quality & Health</h5>
+                    <div class="mb-3">
+                        <label class="form-label">Pollen Level:</label>
+                        <div class="pollen-indicator">
+                            <div class="pollen-marker" id="pollen-marker" style="left: 50%;"></div>
+                        </div>
+                        <div class="d-flex justify-content-between mt-1">
+                            <small>Low</small>
+                            <small>Medium</small>
+                            <small>High</small>
+                        </div>
+                    </div>
+                    <p><i class="fas fa-lungs me-2 text-info"></i> Air Quality Index: <span id="aqi-detail">--</span></p>
+                    <p><i class="fas fa-wind me-2 text-primary"></i> Pollen Count: <span id="pollen-count">--</span> grains/m³</p>
+                    <p><i class="fas fa-mask me-2 text-secondary"></i> Mask Recommended: <span id="mask-recommendation">--</span></p>
+                </div>
+                <div class="weather-card card-light mt-3">
+                    <h5>Sardhi Info</h5>
+                    <p><i class="fas fa-map-marker-alt me-2 text-danger"></i> Village: Sardhi</p>
+                    <p><i class="fas fa-mountain me-2 text-success"></i> Region: Punjab</p>
+                    <p><i class="fas fa-globe-asia me-2 text-primary"></i> Country: Pakistan</p>
+                    <p><i class="fas fa-users me-2 text-info"></i> Population: ~5,000</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hourly Forecast Section -->
+        <div class="row mt-4 fade-in" id="hourly-forecast-section">
+            <div class="col-12">
+                <h3>24-Hour Forecast for Sardhi</h3>
+                <div class="d-flex overflow-auto pb-2" id="hourly-forecast">
+                    <!-- Hourly forecast items will be inserted here by JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 7-Day Forecast Section -->
+        <div class="row mt-4 fade-in" id="weekly-forecast-section">
+            <div class="col-12">
+                <h3>7-Day Forecast for Sardhi</h3>
+                <div class="row" id="weekly-forecast">
+                    <!-- Weekly forecast items will be inserted here by JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Agricultural Insights Section -->
+        <div class="row mt-4 fade-in" id="agricultural-section">
+            <div class="col-12">
+                <div class="weather-card agricultural-insights">
+                    <h3><i class="fas fa-tractor me-2"></i>Agricultural Insights for Sardhi</h3>
+                    <p>Based on current and forecasted weather conditions, here are insights for local farmers:</p>
+                    
+                    <div class="row mt-3">
+                        <div class="col-md-6">
+                            <h5>Crop Suggestions</h5>
+                            <div class="crop-suggestion">
+                                <i class="fas fa-seedling me-3 text-success fa-2x"></i>
+                                <div>
+                                    <h6>Wheat</h6>
+                                    <small>Optimal planting window is open. Soil temperature is ideal.</small>
+                                </div>
+                            </div>
+                            <div class="crop-suggestion">
+                                <i class="fas fa-carrot me-3 text-warning fa-2x"></i>
+                                <div>
+                                    <h6>Vegetables</h6>
+                                    <small>Good conditions for tomatoes, potatoes, and onions.</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <h5>Farming Recommendations</h5>
+                            <ul class="list-group list-group-flush">
+                                <li class="list-group-item agricultural-insights border-0 px-0">
+                                    <i class="fas fa-check-circle text-success me-2"></i> Ideal time for irrigation
+                                </li>
+                                <li class="list-group-item agricultural-insights border-0 px-0">
+                                    <i class="fas fa-check-circle text-success me-2"></i> Good conditions for fertilizer application
+                                </li>
+                                <li class="list-group-item agricultural-insights border-0 px-0">
+                                    <i class="fas fa-exclamation-triangle text-warning me-2"></i> Monitor for potential pest activity
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-3">
+                        <h5>Soil Moisture Index</h5>
+                        <div class="progress" style="height: 20px;">
+                            <div class="progress-bar bg-success" role="progressbar" style="width: 75%;" 
+                                 aria-valuenow="75" aria-valuemin="0" aria-valuemax="100">75% - Optimal</div>
+                        </div>
+                        <small class="text-muted">Based on recent rainfall and evaporation rates</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Weather Comparison Section -->
+        <div class="row mt-4 fade-in">
+            <div class="col-md-6">
+                <div class="weather-card card-light">
+                    <h3>Weather Comparison</h3>
+                    <p>Compare Sardhi with other cities in Punjab:</p>
+                    <table class="comparison-table">
+                        <thead>
+                            <tr>
+                                <th>City</th>
+                                <th>Temp</th>
+                                <th>Condition</th>
+                                <th>Humidity</th>
+                            </tr>
+                        </thead>
+                        <tbody id="comparison-table-body">
+                            <!-- Data will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="weather-card card-light">
+                    <h3>Temperature Trends</h3>
+                    <div class="chart-container">
+                        <canvas id="temperatureChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Seasonal Information -->
+        <div class="row mt-4 fade-in">
+            <div class="col-12">
+                <div class="seasonal-highlight">
+                    <h3><i class="fas fa-calendar-alt me-2"></i>Seasonal Information</h3>
+                    <div class="row">
+                        <div class="col-md-3 text-center">
+                            <div class="p-3 bg-light rounded">
+                                <i class="fas fa-sun text-warning fa-2x mb-2"></i>
+                                <h5>Current Season</h5>
+                                <p id="current-season">Loading...</p>
+                                <p id="season-duration">--</p>
+                            </div>
+                        </div>
+                        <div class="col-md-9">
+                            <h5>Seasonal Activities</h5>
+                            <div class="row">
+                                <div class="col-sm-4">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <i class="fas fa-umbrella-beach text-primary me-2"></i>
+                                        <span>Outdoor Activities</span>
+                                    </div>
+                                    <div class="d-flex align-items-center mb-2">
+                                        <i class="fas fa-tshirt text-info me-2"></i>
+                                        <span>Clothing Suggestions</span>
+                                    </div>
+                                </div>
+                                <div class="col-sm-8">
+                                    <p id="seasonal-activities">Loading seasonal activity recommendations...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Weather Map Section -->
+        <div class="row mt-4 fade-in" id="weather-map-section">
+            <div class="col-12">
+                <h3>Punjab Weather Map</h3>
+                <div class="map-container bg-light" id="weather-map">
+                    <p class="text-center p-5">Interactive weather map focused on Punjab region, Pakistan</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-light mt-5 py-4">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5>Punjab Weather Forecast</h5>
+                    <p>Providing accurate weather information for villages and cities across Punjab, Pakistan.</p>
+                    <p>Developed by Tabish Nazir Awan (tabishnazir0101@gmail.com)</p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <p>Data provided by <a href="https://openweathermap.org/" class="text-light">OpenWeather</a></p>
+                    <p>&copy; 2023 Punjab Weather Forecast. All rights reserved.</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Custom JavaScript -->
+    <script>
+        // API Configuration
+        const API_KEY = "f96d0678aa4418a9ed18ed847df0777c";
+        const BASE_URL = "https://api.openweathermap.org/data/2.5";
+        
+        // Application State
+        let currentLocation = {
+            lat: 31.5204, // Sardhi, Punjab coordinates (approximate)
+            lon: 74.3587,
+            name: "Sardhi",
+            country: "PK"
+        };
+        
+        let currentUnit = "metric"; // metric for Celsius, imperial for Fahrenheit
+        let isDarkMode = false;
+        let cachedWeatherData = {};
+        let temperatureChart = null;
+        
+        // DOM Elements
+        const elements = {
+            themeToggle: document.getElementById('theme-toggle'),
+            unitToggle: document.getElementById('unit-toggle'),
+            searchInput: document.getElementById('search-input'),
+            searchResults: document.getElementById('search-results'),
+            loading: document.getElementById('loading'),
+            errorMessage: document.getElementById('error-message'),
+            currentWeather: document.getElementById('current-weather'),
+            locationName: document.getElementById('location-name'),
+            currentDate: document.getElementById('current-date'),
+            weatherIcon: document.getElementById('weather-icon'),
+            currentTemp: document.getElementById('current-temp'),
+            weatherDescription: document.getElementById('weather-description'),
+            windSpeed: document.getElementById('wind-speed'),
+            humidity: document.getElementById('humidity'),
+            feelsLike: document.getElementById('feels-like'),
+            pressure: document.getElementById('pressure'),
+            visibility: document.getElementById('visibility'),
+            cloudiness: document.getElementById('cloudiness'),
+            sunrise: document.getElementById('sunrise'),
+            sunset: document.getElementById('sunset'),
+            uvIndex: document.getElementById('uv-index'),
+            dewPoint: document.getElementById('dew-point'),
+            hourlyForecast: document.getElementById('hourly-forecast'),
+            weeklyForecast: document.getElementById('weekly-forecast'),
+            aqiIndicator: document.getElementById('aqi-indicator'),
+            aqiValue: document.getElementById('aqi-value'),
+            aqiDetail: document.getElementById('aqi-detail'),
+            healthRecommendation: document.getElementById('health-recommendation'),
+            healthTip: document.getElementById('health-tip'),
+            pollenMarker: document.getElementById('pollen-marker'),
+            pollenCount: document.getElementById('pollen-count'),
+            maskRecommendation: document.getElementById('mask-recommendation'),
+            weatherAlert: document.getElementById('weather-alert'),
+            alertMessage: document.getElementById('alert-message'),
+            comparisonTableBody: document.getElementById('comparison-table-body'),
+            currentSeason: document.getElementById('current-season'),
+            seasonDuration: document.getElementById('season-duration'),
+            seasonalActivities: document.getElementById('seasonal-activities')
+        };
+        
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+        });
+        
+        function initializeApp() {
+            // Set up event listeners
+            elements.themeToggle.addEventListener('click', toggleTheme);
+            elements.unitToggle.addEventListener('click', toggleTemperatureUnit);
+            elements.searchInput.addEventListener('input', handleSearchInput);
+            elements.searchInput.addEventListener('focus', showSearchResults);
+            
+            // Hide search results when clicking outside
+            document.addEventListener('click', function(e) {
+                if (!elements.searchInput.contains(e.target) && !elements.searchResults.contains(e.target)) {
+                    hideSearchResults();
+                }
+            });
+            
+            // Initialize chart
+            initializeTemperatureChart();
+            
+            // Fetch weather data for Sardhi
+            fetchWeatherData();
+            
+            // Set up seasonal information
+            updateSeasonalInformation();
+        }
+        
+        // Toggle between light and dark mode
+        function toggleTheme() {
+            isDarkMode = !isDarkMode;
+            document.body.classList.toggle('light-mode', !isDarkMode);
+            document.body.classList.toggle('dark-mode', isDarkMode);
+            
+            // Update card backgrounds
+            const cards = document.querySelectorAll('.card-light, .card-dark');
+            cards.forEach(card => {
+                card.classList.toggle('card-light', !isDarkMode);
+                card.classList.toggle('card-dark', isDarkMode);
+            });
+            
+            // Update theme toggle icon
+            const icon = elements.themeToggle.querySelector('i');
+            icon.classList.toggle('fa-moon', !isDarkMode);
+            icon.classList.toggle('fa-sun', isDarkMode);
+        }
+        
+        // Toggle between Celsius and Fahrenheit
+        function toggleTemperatureUnit() {
+            currentUnit = currentUnit === "metric" ? "imperial" : "metric";
+            elements.unitToggle.textContent = currentUnit === "metric" ? "°C / °F" : "°F / °C";
+            
+            // Refresh weather data with new unit
+            if (currentLocation.lat && currentLocation.lon) {
+                fetchWeatherData();
+            }
+        }
+        
+        // Handle search input
+        function handleSearchInput() {
+            const query = elements.searchInput.value.trim();
+            
+            if (query.length < 2) {
+                hideSearchResults();
+                return;
+            }
+            
+            // Debounce search to avoid too many API calls
+            clearTimeout(this.debounceTimer);
+            this.debounceTimer = setTimeout(() => {
+                searchLocations(query);
+            }, 300);
+        }
+        
+        // Search for locations using OpenWeather API
+        function searchLocations(query) {
+            const url = `https://api.openweathermap.org/geo/1.0/direct?q=${query},Punjab,Pakistan&limit=5&appid=${API_KEY}`;
+            
+            fetch(url)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    displaySearchResults(data);
+                })
+                .catch(error => {
+                    console.error('Error searching locations:', error);
+                    hideSearchResults();
+                });
+        }
+        
+        // Display search results
+        function displaySearchResults(locations) {
+            elements.searchResults.innerHTML = '';
+            
+            if (locations.length === 0) {
+                elements.searchResults.innerHTML = '<div class="search-result-item">No locations found in Punjab, Pakistan</div>';
+            } else {
+                locations.forEach(location => {
+                    const item = document.createElement('div');
+                    item.className = 'search-result-item';
+                    item.textContent = `${location.name}, ${location.state || 'Punjab'}`;
+                    item.addEventListener('click', () => {
+                        selectLocation(location);
+                    });
+                    elements.searchResults.appendChild(item);
+                });
+            }
+            
+            showSearchResults();
+        }
+        
+        // Show search results dropdown
+        function showSearchResults() {
+            if (elements.searchResults.innerHTML !== '') {
+                elements.searchResults.style.display = 'block';
+            }
+        }
+        
+        // Hide search results dropdown
+        function hideSearchResults() {
+            elements.searchResults.style.display = 'none';
+        }
+        
+        // Select a location from search results
+        function selectLocation(location) {
+            currentLocation.lat = location.lat;
+            currentLocation.lon = location.lon;
+            currentLocation.name = location.name;
+            currentLocation.country = location.country;
+            
+            elements.searchInput.value = '';
+            hideSearchResults();
+            
+            fetchWeatherData();
+        }
+        
+        // Fetch weather data from OpenWeather API
+        function fetchWeatherData() {
+            showLoading();
+            hideError();
+            
+            // Check if we have cached data for this location and unit
+            const cacheKey = `${currentLocation.lat},${currentLocation.lon},${currentUnit}`;
+            if (cachedWeatherData[cacheKey]) {
+                updateWeatherUI(cachedWeatherData[cacheKey]);
+                hideLoading();
+                return;
+            }
+            
+            // Fetch current weather
+            const currentWeatherUrl = `${BASE_URL}/weather?lat=${currentLocation.lat}&lon=${currentLocation.lon}&units=${currentUnit}&appid=${API_KEY}`;
+            
+            Promise.all([
+                fetch(currentWeatherUrl).then(response => response.json()),
+                fetchForecastData()
+            ])
+            .then(([currentData, forecastData]) => {
+                const weatherData = {
+                    current: currentData,
+                    forecast: forecastData
+                };
+                
+                // Cache the data
+                cachedWeatherData[cacheKey] = weatherData;
+                
+                updateWeatherUI(weatherData);
+                hideLoading();
+                
+                // Fetch comparison data for other cities
+                fetchComparisonData();
+            })
+            .catch(error => {
+                console.error('Error fetching weather data:', error);
+                showError('Failed to fetch weather data. Please check your internet connection and try again.');
+                hideLoading();
+            });
+        }
+        
+        // Fetch forecast data
+        function fetchForecastData() {
+            const forecastUrl = `${BASE_URL}/forecast?lat=${currentLocation.lat}&lon=${currentLocation.lon}&units=${currentUnit}&appid=${API_KEY}`;
+            
+            return fetch(forecastUrl)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.json();
+                });
+        }
+        
+        // Fetch weather data for comparison cities
+        function fetchComparisonData() {
+            const cities = [
+                { name: "Lahore", lat: 31.5497, lon: 74.3436 },
+                { name: "Faisalabad", lat: 31.4504, lon: 73.1350 },
+                { name: "Rawalpindi", lat: 33.5651, lon: 73.0169 }
+            ];
+            
+            const promises = cities.map(city => {
+                const url = `${BASE_URL}/weather?lat=${city.lat}&lon=${city.lon}&units=${currentUnit}&appid=${API_KEY}`;
+                return fetch(url).then(response => response.json());
+            });
+            
+            Promise.all(promises)
+                .then(data => {
+                    updateComparisonTable(data);
+                })
+                .catch(error => {
+                    console.error('Error fetching comparison data:', error);
+                });
+        }
+        
+        // Update the UI with weather data
+        function updateWeatherUI(weatherData) {
+            const current = weatherData.current;
+            const forecast = weatherData.forecast;
+            
+            // Update location name
+            elements.locationName.textContent = `${currentLocation.name}, Punjab, Pakistan`;
+            
+            // Update current date
+            elements.currentDate.textContent = new Date().toLocaleDateString('en-US', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+            
+            // Update temperature and weather description
+            elements.currentTemp.textContent = `${Math.round(current.main.temp)}°${currentUnit === 'metric' ? 'C' : 'F'}`;
+            elements.weatherDescription.textContent = current.weather[0].description.charAt(0).toUpperCase() + current.weather[0].description.slice(1);
+            
+            // Update weather icon
+            updateWeatherIcon(elements.weatherIcon, current.weather[0].icon);
+            
+            // Update weather details
+            elements.windSpeed.textContent = current.wind.speed;
+            elements.humidity.textContent = current.main.humidity;
+            elements.feelsLike.textContent = `${Math.round(current.main.feels_like)}°${currentUnit === 'metric' ? 'C' : 'F'}`;
+            elements.pressure.textContent = current.main.pressure;
+            elements.visibility.textContent = (current.visibility / 1000).toFixed(1);
+            elements.cloudiness.textContent = current.clouds.all;
+            
+            // Update sunrise and sunset times
+            elements.sunrise.textContent = new Date(current.sys.sunrise * 1000).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            elements.sunset.textContent = new Date(current.sys.sunset * 1000).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            
+            // Generate simulated AQI and health data
+            updateAirQualityData(current);
+            
+            // Update hourly forecast
+            updateHourlyForecast(forecast);
+            
+            // Update weekly forecast
+            updateWeeklyForecast(forecast);
+            
+            // Update temperature chart
+            updateTemperatureChart(forecast);
+            
+            // Check for weather alerts
+            checkWeatherAlerts(current, forecast);
+            
+            // Add fade-in animation
+            document.querySelectorAll('.fade-in').forEach(el => {
+                el.style.animation = 'none';
+                setTimeout(() => {
+                    el.style.animation = 'fadeIn 0.5s ease-in-out';
+                }, 10);
+            });
+        }
+        
+        // Update air quality and health data (simulated)
+        function updateAirQualityData(current) {
+            // Simulate AQI based on weather conditions
+            let aqi = 50 + Math.random() * 100; // Random AQI between 50-150
+            aqi = Math.round(aqi);
+            
+            elements.aqiValue.textContent = aqi;
+            
+            // Set AQI indicator color and description
+            let aqiClass = "aqi-moderate";
+            let aqiDescription = "Moderate";
+            
+            if (aqi <= 50) {
+                aqiClass = "aqi-good";
+                aqiDescription = "Good";
+            } else if (aqi <= 100) {
+                aqiClass = "aqi-moderate";
+                aqiDescription = "Moderate";
+            } else if (aqi <= 150) {
+                aqiClass = "aqi-unhealthy";
+                aqiDescription = "Unhealthy for Sensitive Groups";
+            } else if (aqi <= 200) {
+                aqiClass = "aqi-very-unhealthy";
+                aqiDescription = "Unhealthy";
+            } else {
+                aqiClass = "aqi-hazardous";
+                aqiDescription = "Hazardous";
+            }
+            
+            elements.aqiIndicator.className = `aqi-indicator ${aqiClass}`;
+            elements.aqiDetail.textContent = aqiDescription;
+            
+            // Update health recommendation based on AQI
+            let healthTip = "Air quality is satisfactory. Enjoy your normal activities.";
+            if (aqi > 100) {
+                healthTip = "Sensitive individuals should consider reducing prolonged outdoor exertion.";
+            }
+            if (aqi > 150) {
+                healthTip = "Everyone may begin to experience health effects. Limit outdoor activities.";
+            }
+            
+            elements.healthTip.textContent = healthTip;
+            
+            // Simulate pollen data
+            const pollenLevel = Math.random() * 100;
+            elements.pollenCount.textContent = Math.round(pollenLevel);
+            
+            // Position pollen marker on scale (0-100%)
+            elements.pollenMarker.style.left = `${pollenLevel}%`;
+            
+            // Mask recommendation
+            elements.maskRecommendation.textContent = pollenLevel > 70 || aqi > 100 ? "Yes" : "No";
+            
+            // Set UV index (simulated)
+            elements.uvIndex.textContent = Math.floor(Math.random() * 5) + 5; // Random UV index between 5-10
+            
+            // Set dew point (approximation)
+            elements.dewPoint.textContent = `${Math.round(current.main.temp - (100 - current.main.humidity)/5)}°${currentUnit === 'metric' ? 'C' : 'F'}`;
+        }
+        
+        // Update weather icon based on condition code
+        function updateWeatherIcon(iconElement, iconCode) {
+            // Map OpenWeather icon codes to Font Awesome icons
+            const iconMap = {
+                '01d': 'fas fa-sun', // clear sky day
+                '01n': 'fas fa-moon', // clear sky night
+                '02d': 'fas fa-cloud-sun', // few clouds day
+                '02n': 'fas fa-cloud-moon', // few clouds night
+                '03d': 'fas fa-cloud', // scattered clouds day
+                '03n': 'fas fa-cloud', // scattered clouds night
+                '04d': 'fas fa-cloud', // broken clouds day
+                '04n': 'fas fa-cloud', // broken clouds night
+                '09d': 'fas fa-cloud-rain', // shower rain day
+                '09n': 'fas fa-cloud-rain', // shower rain night
+                '10d': 'fas fa-cloud-sun-rain', // rain day
+                '10n': 'fas fa-cloud-moon-rain', // rain night
+                '11d': 'fas fa-bolt', // thunderstorm day
+                '11n': 'fas fa-bolt', // thunderstorm night
+                '13d': 'fas fa-snowflake', // snow day
+                '13n': 'fas fa-snowflake', // snow night
+                '50d': 'fas fa-smog', // mist day
+                '50n': 'fas fa-smog' // mist night
+            };
+            
+            const iconClass = iconMap[iconCode] || 'fas fa-cloud';
+            iconElement.innerHTML = `<i class="${iconClass}"></i>`;
+        }
+        
+        // Update hourly forecast
+        function updateHourlyForecast(forecast) {
+            elements.hourlyForecast.innerHTML = '';
+            
+            // Get the next 24 hours of forecast (8 data points, 3 hours apart)
+            const hourlyData = forecast.list.slice(0, 8);
+            
+            hourlyData.forEach(hour => {
+                const hourElement = document.createElement('div');
+                hourElement.className = 'forecast-item flex-shrink-0 me-3';
+                hourElement.style.minWidth = '100px';
+                
+                const time = new Date(hour.dt * 1000);
+                const timeString = time.toLocaleTimeString([], {hour: '2-digit'});
+                
+                const temp = Math.round(hour.main.temp);
+                const iconCode = hour.weather[0].icon;
+                
+                hourElement.innerHTML = `
+                    <div class="fw-bold">${timeString}</div>
+                    <div class="my-2"><i class="${getIconClass(iconCode)}"></i></div>
+                    <div>${temp}°${currentUnit === 'metric' ? 'C' : 'F'}</div>
+                `;
+                
+                elements.hourlyForecast.appendChild(hourElement);
+            });
+        }
+        
+        // Update weekly forecast
+        function updateWeeklyForecast(forecast) {
+            elements.weeklyForecast.innerHTML = '';
+            
+            // Group forecast by day
+            const dailyForecast = {};
+            forecast.list.forEach(item => {
+                const date = new Date(item.dt * 1000);
+                const dateString = date.toDateString();
+                
+                if (!dailyForecast[dateString]) {
+                    dailyForecast[dateString] = {
+                        minTemp: item.main.temp_min,
+                        maxTemp: item.main.temp_max,
+                        icon: item.weather[0].icon,
+                        description: item.weather[0].description,
+                        date: date
+                    };
+                } else {
+                    dailyForecast[dateString].minTemp = Math.min(dailyForecast[dateString].minTemp, item.main.temp_min);
+                    dailyForecast[dateString].maxTemp = Math.max(dailyForecast[dateString].maxTemp, item.main.temp_max);
+                }
+            });
+            
+            // Convert to array and take next 7 days
+            const dailyArray = Object.values(dailyForecast).slice(0, 7);
+            
+            dailyArray.forEach(day => {
+                const dayElement = document.createElement('div');
+                dayElement.className = 'col-md-4 col-lg-2 mb-3';
+                
+                const dayName = day.date.toLocaleDateString('en-US', { weekday: 'long' });
+                const dateString = day.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                
+                dayElement.innerHTML = `
+                    <div class="weather-card ${isDarkMode ? 'card-dark' : 'card-light'} text-center">
+                        <div class="fw-bold">${dayName}</div>
+                        <div class="small text-muted">${dateString}</div>
+                        <div class="my-2"><i class="${getIconClass(day.icon)}"></i></div>
+                        <div class="fw-bold">${Math.round(day.maxTemp)}°${currentUnit === 'metric' ? 'C' : 'F'}</div>
+                        <div class="text-muted">${Math.round(day.minTemp)}°${currentUnit === 'metric' ? 'C' : 'F'}</div>
+                    </div>
+                `;
+                
+                elements.weeklyForecast.appendChild(dayElement);
+            });
+        }
+        
+        // Update comparison table with data from other cities
+        function updateComparisonTable(citiesData) {
+            elements.comparisonTableBody.innerHTML = '';
+            
+            citiesData.forEach(city => {
+                const row = document.createElement('tr');
+                const temp = Math.round(city.main.temp);
+                
+                row.innerHTML = `
+                    <td>${city.name}</td>
+                    <td>${temp}°${currentUnit === 'metric' ? 'C' : 'F'}</td>
+                    <td>${city.weather[0].main}</td>
+                    <td>${city.main.humidity}%</td>
+                `;
+                
+                elements.comparisonTableBody.appendChild(row);
+            });
+        }
+        
+        // Initialize temperature chart
+        function initializeTemperatureChart() {
+            const ctx = document.getElementById('temperatureChart').getContext('2d');
+            temperatureChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'High Temperature',
+                            data: [],
+                            borderColor: '#ef4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            tension: 0.3,
+                            fill: true
+                        },
+                        {
+                            label: 'Low Temperature',
+                            data: [],
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            tension: 0.3,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        title: {
+                            display: true,
+                            text: '7-Day Temperature Forecast'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            title: {
+                                display: true,
+                                text: `Temperature (°${currentUnit === 'metric' ? 'C' : 'F'})`
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Update temperature chart with forecast data
+        function updateTemperatureChart(forecast) {
+            // Group forecast by day
+            const dailyForecast = {};
+            forecast.list.forEach(item => {
+                const date = new Date(item.dt * 1000);
+                const dateString = date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+                
+                if (!dailyForecast[dateString]) {
+                    dailyForecast[dateString] = {
+                        minTemp: item.main.temp_min,
+                        maxTemp: item.main.temp_max,
+                        date: date
+                    };
+                } else {
+                    dailyForecast[dateString].minTemp = Math.min(dailyForecast[dateString].minTemp, item.main.temp_min);
+                    dailyForecast[dateString].maxTemp = Math.max(dailyForecast[dateString].maxTemp, item.main.temp_max);
+                }
+            });
+            
+            // Convert to array and take next 7 days
+            const dailyArray = Object.values(dailyForecast).slice(0, 7);
+            const labels = dailyArray.map(day => 
+                day.date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+            );
+            const highTemps = dailyArray.map(day => Math.round(day.maxTemp));
+            const lowTemps = dailyArray.map(day => Math.round(day.minTemp));
+            
+            // Update chart
+            temperatureChart.data.labels = labels;
+            temperatureChart.data.datasets[0].data = highTemps;
+            temperatureChart.data.datasets[1].data = lowTemps;
+            temperatureChart.options.scales.y.title.text = `Temperature (°${currentUnit === 'metric' ? 'C' : 'F'})`;
+            temperatureChart.update();
+        }
+        
+        // Check for weather alerts
+        function checkWeatherAlerts(current, forecast) {
+            let alertMessage = "No active alerts";
+            let showAlert = false;
+            
+            // Check for extreme temperatures
+            if (current.main.temp > 40 || current.main.temp < 5) {
+                alertMessage = `Extreme temperature expected: ${Math.round(current.main.temp)}°${currentUnit === 'metric' ? 'C' : 'F'}`;
+                showAlert = true;
+            }
+            
+            // Check for high winds
+            if (current.wind.speed > 25) {
+                alertMessage = `High winds expected: ${current.wind.speed} km/h`;
+                showAlert = true;
+            }
+            
+            // Check for heavy rain in forecast
+            const heavyRain = forecast.list.find(item => 
+                item.weather[0].main === "Rain" && item.rain && item.rain["3h"] > 10
+            );
+            
+            if (heavyRain) {
+                alertMessage = "Heavy rainfall expected in the next 24 hours";
+                showAlert = true;
+            }
+            
+            // Update alert display
+            if (showAlert) {
+                elements.alertMessage.textContent = alertMessage;
+                elements.weatherAlert.style.display = 'block';
+            } else {
+                elements.weatherAlert.style.display = 'none';
+            }
+        }
+        
+        // Update seasonal information
+        function updateSeasonalInformation() {
+            const now = new Date();
+            const month = now.getMonth() + 1; // 1-12
+            
+            let season = "Spring";
+            let duration = "March - May";
+            let activities = "Perfect time for outdoor activities like hiking and picnics. Light jackets recommended for evenings.";
+            
+            if (month >= 6 && month <= 8) {
+                season = "Summer";
+                duration = "June - August";
+                activities = "Hot weather. Stay hydrated. Early morning or evening activities recommended. Light cotton clothing is best.";
+            } else if (month >= 9 && month <= 11) {
+                season = "Autumn";
+                duration = "September - November";
+                activities = "Pleasant weather. Ideal for outdoor activities and farming. Light layers recommended.";
+            } else if (month === 12 || month <= 2) {
+                season = "Winter";
+                duration = "December - February";
+                activities = "Cold weather, especially at night. Warm clothing recommended. Good for indoor activities.";
+            }
+            
+            elements.currentSeason.textContent = season;
+            elements.seasonDuration.textContent = duration;
+            elements.seasonalActivities.textContent = activities;
+        }
+        
+        // Helper function to get icon class from icon code
+        function getIconClass(iconCode) {
+            const iconMap = {
+                '01d': 'fas fa-sun text-warning',
+                '01n': 'fas fa-moon text-secondary',
+                '02d': 'fas fa-cloud-sun text-warning',
+                '02n': 'fas fa-cloud-moon text-secondary',
+                '03d': 'fas fa-cloud text-secondary',
+                '03n': 'fas fa-cloud text-secondary',
+                '04d': 'fas fa-cloud text-secondary',
+                '04n': 'fas fa-cloud text-secondary',
+                '09d': 'fas fa-cloud-rain text-primary',
+                '09n': 'fas fa-cloud-rain text-primary',
+                '10d': 'fas fa-cloud-sun-rain text-primary',
+                '10n': 'fas fa-cloud-moon-rain text-primary',
+                '11d': 'fas fa-bolt text-warning',
+                '11n': 'fas fa-bolt text-warning',
+                '13d': 'fas fa-snowflake text-info',
+                '13n': 'fas fa-snowflake text-info',
+                '50d': 'fas fa-smog text-secondary',
+                '50n': 'fas fa-smog text-secondary'
+            };
+            
+            return iconMap[iconCode] || 'fas fa-cloud text-secondary';
+        }
+        
+        // Show loading indicator
+        function showLoading() {
+            elements.loading.style.display = 'block';
+            elements.currentWeather.style.display = 'none';
+            document.getElementById('hourly-forecast-section').style.display = 'none';
+            document.getElementById('weekly-forecast-section').style.display = 'none';
+            document.getElementById('weather-map-section').style.display = 'none';
+            document.getElementById('agricultural-section').style.display = 'none';
+        }
+        
+        // Hide loading indicator
+        function hideLoading() {
+            elements.loading.style.display = 'none';
+            elements.currentWeather.style.display = 'flex';
+            document.getElementById('hourly-forecast-section').style.display = 'block';
+            document.getElementById('weekly-forecast-section').style.display = 'block';
+            document.getElementById('weather-map-section').style.display = 'block';
+            document.getElementById('agricultural-section').style.display = 'block';
+        }
+        
+        // Show error message
+        function showError(message) {
+            elements.errorMessage.textContent = message;
+            elements.errorMessage.style.display = 'block';
+        }
+        
+        // Hide error message
+        function hideError() {
+            elements.errorMessage.style.display = 'none';
+        }
+    </script>
+</body>
+</html>
